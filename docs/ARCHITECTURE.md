@@ -1,30 +1,28 @@
 # Architecture
 
-## Purpose
+`compose-markdown` is designed as a single-pass, linear-time parser that produces an immutable tree of blocks and spans. It avoids external dependencies (other than for development testing) and runs on the JVM.
 
-`io.github.trysac:compose-markdown` is a small, dependency-free Kotlin library: Parses Markdown into a small tree of styled blocks and spans, with safe links and code highlighting, ready to draw in Compose
+## Core components
 
-## Shape
+- **`Markdown`** – entry point object that orchestrates block parsing.
+- **`Block`** – sealed interface with data classes for each block type: `Heading`, `Paragraph`, `CodeBlock`, `BulletList`, `OrderedList`, `Quote`, `Rule`, `Table`.
+- **`Span`** and **`SpanStyle`** – represent inline formatting ranges. Styles are immutable and include `Bold`, `Italic`, `Strikethrough`, `InlineCode`, `Link` (with validated URL), and `Image` (with alt text and URL).
+- **`CodeHighlight`** – pure function `highlight` that tokenizes source code into `CodeToken` objects with type categories. Tokens are exact slices of the original code.
+- **`Accessibility`** – pure function `accessibilityText` that converts a block list into a plain text representation.
 
-```text
-caller code --> package io.github.trysac.compose_markdown (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
+## Parsing strategy
 
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
+- The input is split into lines and processed sequentially with a single pass.
+- Block detection uses simple string checks (no backtracking regular expressions) to guarantee linear time.
+- Inline parsing is a recursive descent with a maximum nesting depth (`maxNesting`, default 16). Only safe link schemes are recognized; all other constructs fall back to plain text.
+- No exceptions are thrown for malformed input; the parser always returns a valid result.
 
-## Quality contract
+## Security model
 
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+- Link URLs are strictly validated; only `https`, `http`, and `mailto` are allowed.
+- Raw HTML is never interpreted, only shown as text.
+- Input size is not artificially limited beyond the practical JVM string limit; performance is linear, so no denial-of-service via pathological nesting (depth-limited) or long marker runs.
 
-## Decisions
+## Extensibility
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+The parser is intentionally simple. Adding new block types or inline styles involves extending the sealed interfaces and the parsing logic, without breaking existing clients.
