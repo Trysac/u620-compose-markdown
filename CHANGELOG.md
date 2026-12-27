@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added Markdown parsing, inline styling, code highlighting, and accessibility text generation.
 - Initial project structure from the factory utility template.

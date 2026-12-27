@@ -52,6 +52,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("net.jqwik:jqwik:1.10.2")
+    testImplementation("org.commonmark:commonmark:0.33.0")
 }
 
 // CI-only conformance tier: tests tagged @Tag("conformance") run only when FABRICA_CI=1 (the CI
